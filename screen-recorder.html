@@ -1,292 +1,479 @@
 <!DOCTYPE html>
 <html>
-<head>
-  <meta charset="utf-8">
-  <title>Screen recording using RecordRTC</title>
-  <style>
-  html, body {
-    margin: 0;
-    padding: 0;
-    text-align: center;
-    font-size: 1em;
-    font-family: 'Lato', sans-serif;
-  }
-
-  h1, #controls, video {
-    margin: auto;
-    margin-top: 20px;
-  }
-
-  video {
-    width: 75%;
-    border-radius: 5px;
-    border: 1px solid black;
-  }
-
-  /* The switch - the box around the slider */
-  .switch {
-    position: relative;
-    display: inline-block;
-    width: 60px;
-    height: 34px;
-  }
-
-  /* Hide default HTML checkbox */
-  .switch input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-  }
-
-  /* The slider */
-  .slider {
-    position: absolute;
-    cursor: pointer;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: #ccc;
-    -webkit-transition: .4s;
-    transition: .4s;
-  }
-
-  .slider:before {
-    position: absolute;
-    content: "";
-    height: 26px;
-    width: 26px;
-    left: 4px;
-    bottom: 4px;
-    background-color: white;
-    -webkit-transition: .4s;
-    transition: .4s;
-  }
-
-  input:checked + .slider {
-    background-color: #2196F3;
-  }
-
-  input:focus + .slider {
-    box-shadow: 0 0 1px #2196F3;
-  }
-
-  input:checked + .slider:before {
-    -webkit-transform: translateX(26px);
-    -ms-transform: translateX(26px);
-    transform: translateX(26px);
-  }
-
-  /* Rounded sliders */
-  .slider.round {
-    border-radius: 34px;
-  }
-
-  .slider.round:before {
-    border-radius: 50%;
-  }
-
-  #options {
-    display: none;
-    margin: 50px auto 0px;
-  }
-
-  .option {
-    display: table-cell;
-    vertical-align: middle;
-    padding: 0px 15px;
-  }
-  </style>
-</head>
-<body>
-  <h1>
-    Antmicro Screen recording using RecordRTC
-  </h1>
-
-
-  <div id="options">
-    <span class="option">webm video</span>
-    <label class="switch">
-      <input id="convert-to-gif" type="checkbox">
-      <span class="slider round"></span>
-    </label>
-    <span class="option">gif (Chrome only)</span>
-  </div>
-
-  <video controls autoplay playsinline></video>
-
-  <div id="controls">
-    <button id="btn-start-recording">Start Recording</button>
-    <button id="btn-stop-recording" disabled>Stop Recording</button>
-  </div>
-  <p id="message" />
-
-  <script src="RecordRTC.js"></script>
-  <script src='ffmpeg.min.js'></script>
-  <script>
-  const video = document.querySelector('video');
-  const message = document.getElementById('message');
-  const { createFFmpeg, fetchFile } = FFmpeg;
-  const ffmpeg = createFFmpeg({
-    log: true,
-    progress: showProgress
-  });
-
-  if(!navigator.getDisplayMedia && !navigator.mediaDevices.getDisplayMedia) {
-    var error = 'Your browser does NOT supports getDisplayMedia API.';
-    document.querySelector('h1').innerHTML = error;
-
-    video.style.display = 'none';
-    document.getElementById('btn-start-recording').style.display = 'none';
-    document.getElementById('btn-stop-recording').style.display = 'none';
-    throw new Error(error);
-  }
-
-  function invokeGetDisplayMedia(success, error) {
-    var displaymediastreamconstraints = {
-      video: {
-        displaySurface: 'monitor', // monitor, window, application, browser
-        logicalSurface: true,
-        cursor: 'always' // never, always, motion
+  <head>
+    <meta charset="utf-8" />
+    <title>Antmicro Screen recording using RecordRTC</title>
+    <style>
+      :root {
+        --primary: #d8137f;
+        --secondary: #17ad98;
+        --light: #a9b1d6;
+        --black: #16171e;
+        --dark: #1a1b26;
+        --accent: #1f2335;
+        --gray: #485174;
       }
-    };
 
-    // above constraints are NOT supported YET
-    // that's why overridnig them
-    displaymediastreamconstraints = {
-      video: true
-    };
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        line-height: 1.6;
+        background-color: var(--dark);
+        color: var(--light);
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        text-align: center;
+        font-size: 1em;
+      }
 
-    if(navigator.mediaDevices.getDisplayMedia) {
-      navigator.mediaDevices.getDisplayMedia(displaymediastreamconstraints).then(success).catch(error);
-    }
-    else {
-      navigator.getDisplayMedia(displaymediastreamconstraints).then(success).catch(error);
-    }
-  }
+      title {
+        font-size: 2em;
+      }
 
-  function captureScreen(callback) {
-    invokeGetDisplayMedia(function(target) {
-      addStreamStopListener(target, function() {
-        if(window.stopCallback) {
-          window.stopCallback();
+      h1,
+      #controls,
+      video {
+        margin: auto;
+        /* margin-top: 20px; */
+      }
+
+      /* #controls > button {
+        font-size: 2em;
+        background-color: var(--accent);
+        color: var(--light);
+        border: var(--black);
+        border-radius: 6px;
+      } */
+
+      .button {
+        transition-duration: 0.4s;
+      }
+
+      .button:hover {
+        background-color: var(--accent); /* Green */
+        color: var(--light);
+      }
+
+      .button {
+        background-color: var(--gray); /* Green */
+        border: none;
+        color: var(--light);
+        padding: 2px 6px;
+        text-align: center;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 2em;
+        margin: 4px 2px;
+        cursor: pointer;
+        border-radius: 6px;
+      }
+
+      #btn-start-recording {
+        color: var(--primary);
+      }
+
+      button[disabled] {
+        background-color: var(--accent);
+        color: var(--gray);
+        cursor: not-allowed;
+      }
+
+      /* Color-changing flash */
+      @keyframes colorFlash {
+        0% {
+          color: var(--primary);
         }
+        75% {
+          color: #d8137f94;
+        }
+        100% {
+          color: var(--primary);
+        }
+      }
 
+      #btn-start-recording[disabled] {
+        /* color: var(--primary); */
+        animation: colorFlash 2s infinite;
+      }
+
+      video {
+        width: 75%;
+        border-radius: 5px;
+        border: 1px solid black;
+        background-color: var(--accent);
+      }
+
+      /* The switch - the box around the slider */
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 60px;
+        height: 34px;
+      }
+
+      /* Hide default HTML checkbox */
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      /* The slider */
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: var(--dark);
+        -webkit-transition: 0.4s;
+        transition: 0.4s;
+      }
+
+      .slider:before {
+        position: absolute;
+        content: "";
+        height: 26px;
+        width: 26px;
+        left: 4px;
+        bottom: 4px;
+        background-color: var(--black);
+        -webkit-transition: 0.4s;
+        transition: 0.4s;
+      }
+
+      input:checked + .slider {
+        background-color: var(--secondary);
+      }
+
+      input:focus + .slider {
+        box-shadow: 0 0 1px var(--secondary);
+      }
+
+      input:checked + .slider:before {
+        -webkit-transform: translateX(26px);
+        -ms-transform: translateX(26px);
+        transform: translateX(26px);
+      }
+
+      /* Rounded sliders */
+      .slider.round {
+        border-radius: 34px;
+      }
+
+      .slider.round:before {
+        border-radius: 50%;
+      }
+
+      #options {
+        display: none;
+        /* margin: 50px auto 0px; */
+      }
+
+      .option {
+        display: table-cell;
+        vertical-align: middle;
+        padding: 0px 15px;
+      }
+
+      /* Collapsible Method 1 - Checkbox */
+      .collapsible {
+        /* margin-bottom: 30px; */
+        border-radius: 10px;
+        overflow: hidden;
+        /* box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); */
+        transition: all 0.3s ease;
+      }
+
+      /* .collapsible:hover {
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+        transform: translateY(-3px);
+      } */
+
+      .collapsible input[type="checkbox"] {
+        display: none;
+      }
+
+      .collapsible label {
+        display: block;
+        padding: 10px;
+        /* background: linear-gradient(to right, #1a2a6c, #4a6fc1); */
+        color: var(--light);
+        font-size: 1.3rem;
+        font-weight: 600;
+        cursor: pointer;
+        position: relative;
+        transition: all 0.3s ease;
+      }
+
+      /* .collapsible label:hover {
+        background: linear-gradient(to right, #1a2a6c, #3a5cb0);
+      } */
+
+      .collapsible label::after {
+        content: "+";
+        /* font-weight: 900; */
+        position: absolute;
+        font-size: 1.75em;
+        right: 1em;
+        top: 1em;
+        transform: translateY(-50%);
+        transition: transform 0.3s ease;
+      }
+
+      .collapsible input[type="checkbox"]:checked + label::after {
+        transform: translateY(-50%) rotate(180deg);
+        content: "-";
+      }
+
+      .collapsible-content {
+        max-height: 0;
+        overflow: hidden;
+        padding: 0 20px;
+        transition: max-height 0.4s ease, padding 0.4s ease;
+      }
+
+      .collapsible input[type="checkbox"]:checked ~ .collapsible-content {
+        max-height: 1000px;
+        padding: 20px;
+      }
+
+      #message {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="controls">
+      <div class="collapsible">
+        <input type="checkbox" id="collapsible1" checked />
+        <label for="collapsible1"></label>
+
+        <button id="btn-start-recording" class="button">⏺</button>
+        <button id="btn-stop-recording" class="button" disabled="true">
+          ⏹
+        </button>
+
+        <div class="collapsible-content">
+          <div id="options">
+            <span class="option">webm video</span>
+            <label class="switch">
+              <input id="convert-to-gif" type="checkbox" />
+              <span class="slider round"></span>
+            </label>
+            <span class="option">gif (Chrome only)</span>
+          </div>
+
+          <video controls autoplay playsinline></video>
+        </div>
+        <p id="message" />
+      </div>
+    </div>
+
+    <script src="RecordRTC.js"></script>
+    <script src="ffmpeg.min.js"></script>
+    <script>
+      const video = document.querySelector("video");
+      const message = document.getElementById("message");
+      const { createFFmpeg, fetchFile } = FFmpeg;
+      const ffmpeg = createFFmpeg({
+        log: true,
+        progress: showProgress,
       });
-      callback(target);
-    }, function(error) {
-      console.error(error);
-      alert('Unable to capture your screen. Please check console logs.\n' + error);
-    });
-  }
 
-  function captureCallback(target) {
-    video.srcObject = target;
-    const checkbox = document.getElementById("convert-to-gif");
-    checkbox.disabled = true;
+      if (
+        !navigator.getDisplayMedia &&
+        !navigator.mediaDevices.getDisplayMedia
+      ) {
+        var error = "Your browser does NOT supports getDisplayMedia API.";
+        document.querySelector("h1").innerHTML = error;
 
-    var recorder = RecordRTC(target, {
-      type: 'video',
-      mimeType: 'video/webm'
-    });
+        video.style.display = "none";
+        document.getElementById("btn-start-recording").style.display = "none";
+        document.getElementById("btn-stop-recording").style.display = "none";
+        throw new Error(error);
+      }
 
-    recorder.startRecording();
+      function invokeGetDisplayMedia(success, error) {
+        var displaymediastreamconstraints = {
+          video: {
+            displaySurface: "monitor", // monitor, window, application, browser
+            logicalSurface: true,
+            cursor: "always", // never, always, motion
+          },
+        };
 
-    window.stopCallback = function() {
-      window.stopCallback = null;
+        // above constraints are NOT supported YET
+        // that's why overridnig them
+        displaymediastreamconstraints = {
+          video: true,
+        };
 
-      recorder.stopRecording(function() {
-        var blob = recorder.getBlob();
-        var fileUrl = URL.createObjectURL(blob);
-        video.srcObject = null;
-        video.src = fileUrl;
-
-        target.stop();
-        if(checkbox.checked === true) {
-          convert(fileUrl).then(() => { checkbox.disabled = false });
+        if (navigator.mediaDevices.getDisplayMedia) {
+          navigator.mediaDevices
+            .getDisplayMedia(displaymediastreamconstraints)
+            .then(success)
+            .catch(error);
         } else {
-          recorder.save("screen_recording.webm");
-          checkbox.disabled = false;
+          navigator
+            .getDisplayMedia(displaymediastreamconstraints)
+            .then(success)
+            .catch(error);
         }
-        recorder.destroy();
-        recorder = null;
-      });
-    };
-  }
-
-  function addStreamStopListener(stream, callback) {
-    stream.addEventListener('ended', function() {
-      callback();
-      callback = function() {};
-    }, false);
-    stream.addEventListener('inactive', function() {
-      callback();
-      callback = function() {};
-    }, false);
-    stream.getTracks().forEach(function(track) {
-      track.addEventListener('ended', function() {
-        callback();
-        callback = function() {};
-      }, false);
-      track.addEventListener('inactive', function() {
-        callback();
-        callback = function() {};
-      }, false);
-    });
-  }
-
-  document.getElementById('btn-start-recording').onclick = function() {
-    this.disabled = true;
-    captureScreen(captureCallback);
-    document.getElementById('btn-stop-recording').disabled = false;
-  };
-
-  document.getElementById('btn-stop-recording').onclick = function() {
-    this.disabled = true;
-    window.stopCallback();
-  };
-
-  function promptDownload(fileURL) {
-    var anchorTag = document.createElement('a');
-    anchorTag.href = fileURL;
-    anchorTag.target = '_blank';
-    anchorTag.download = "converted_video.gif";
-    document.body.appendChild(anchorTag);
-    anchorTag.click();
-    document.body.removeChild(anchorTag);
-  }
-
-  function showProgress({ ratio }) {
-    if(!isNaN(ratio)) {
-      message.innerHTML = `Complete: ${(ratio * 100.0).toFixed(2)}%`;
-    }
-    else {
-      if(message.innerHTML == "/") {
-        message.innerHTML = "-";
       }
-      else if(message.innerHTML == "-") {
-        message.innerHTML = "\\";
-      }
-      else {
-        message.innerHTML = "/";
-      }
-    }
-  }
 
-  const convert = async (sourceFileUrl) => {
-    if(!ffmpeg.isLoaded()) {
-      message.innerHTML = 'Loading ffmpeg-core.js';
-      await ffmpeg.load();
-    }
-    message.innerHTML = 'Start converting';
-    ffmpeg.FS('writeFile', 'recording', await fetchFile(sourceFileUrl));
-    await ffmpeg.run('-i', 'recording', '-vf', 'fps=10,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse', 'output.gif');
-    message.innerHTML = 'Conversion complete.';
-    const data = ffmpeg.FS('readFile', 'output.gif');
-    const blob = new Blob([data.buffer], { type: 'image/gif' });
-    const fileUrl = URL.createObjectURL(blob);
-    promptDownload(fileUrl);
-  }
-  </script>
-</body>
+      function captureScreen(callback) {
+        invokeGetDisplayMedia(
+          function (target) {
+            addStreamStopListener(target, function () {
+              if (window.stopCallback) {
+                window.stopCallback();
+              }
+            });
+            callback(target);
+          },
+          function (error) {
+            console.error(error);
+            alert(
+              "Unable to capture your screen. Please check console logs.\n" +
+                error
+            );
+          }
+        );
+      }
+
+      function captureCallback(target) {
+        video.srcObject = target;
+        const checkbox = document.getElementById("convert-to-gif");
+        checkbox.disabled = true;
+
+        var recorder = RecordRTC(target, {
+          type: "video",
+          mimeType: "video/webm",
+        });
+
+        recorder.startRecording();
+
+        window.stopCallback = function () {
+          window.stopCallback = null;
+
+          recorder.stopRecording(function () {
+            var blob = recorder.getBlob();
+            var fileUrl = URL.createObjectURL(blob);
+            video.srcObject = null;
+            video.src = fileUrl;
+
+            target.stop();
+            if (checkbox.checked === true) {
+              convert(fileUrl).then(() => {
+                checkbox.disabled = false;
+              });
+            } else {
+              recorder.save("screen_recording.webm");
+              checkbox.disabled = false;
+            }
+            recorder.destroy();
+            recorder = null;
+          });
+        };
+      }
+
+      function addStreamStopListener(stream, callback) {
+        stream.addEventListener(
+          "ended",
+          function () {
+            callback();
+            callback = function () {};
+          },
+          false
+        );
+        stream.addEventListener(
+          "inactive",
+          function () {
+            callback();
+            callback = function () {};
+          },
+          false
+        );
+        stream.getTracks().forEach(function (track) {
+          track.addEventListener(
+            "ended",
+            function () {
+              callback();
+              callback = function () {};
+            },
+            false
+          );
+          track.addEventListener(
+            "inactive",
+            function () {
+              callback();
+              callback = function () {};
+            },
+            false
+          );
+        });
+      }
+
+      document.getElementById("btn-start-recording").onclick = function () {
+        this.disabled = true;
+        captureScreen(captureCallback);
+        document.getElementById("btn-stop-recording").disabled = false;
+      };
+
+      document.getElementById("btn-stop-recording").onclick = function () {
+        this.disabled = true;
+        window.stopCallback();
+        document.getElementById("btn-start-recording").disabled = false;
+      };
+
+      function promptDownload(fileURL) {
+        var anchorTag = document.createElement("a");
+        anchorTag.href = fileURL;
+        anchorTag.target = "_blank";
+        anchorTag.download = "converted_video.gif";
+        document.body.appendChild(anchorTag);
+        anchorTag.click();
+        document.body.removeChild(anchorTag);
+      }
+
+      function showProgress({ ratio }) {
+        if (!isNaN(ratio)) {
+          message.innerHTML = `Complete: ${(ratio * 100.0).toFixed(2)}%`;
+        } else {
+          if (message.innerHTML == "/") {
+            message.innerHTML = "-";
+          } else if (message.innerHTML == "-") {
+            message.innerHTML = "\\";
+          } else {
+            message.innerHTML = "/";
+          }
+        }
+      }
+
+      const convert = async (sourceFileUrl) => {
+        if (!ffmpeg.isLoaded()) {
+          message.innerHTML = "Loading ffmpeg-core.js";
+          await ffmpeg.load();
+        }
+        message.innerHTML = "Start converting";
+        ffmpeg.FS("writeFile", "recording", await fetchFile(sourceFileUrl));
+        await ffmpeg.run(
+          "-i",
+          "recording",
+          "-vf",
+          "fps=10,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse",
+          "output.gif"
+        );
+        message.innerHTML = "Conversion complete.";
+        const data = ffmpeg.FS("readFile", "output.gif");
+        const blob = new Blob([data.buffer], { type: "image/gif" });
+        const fileUrl = URL.createObjectURL(blob);
+        promptDownload(fileUrl);
+      };
+    </script>
+  </body>
 </html>
