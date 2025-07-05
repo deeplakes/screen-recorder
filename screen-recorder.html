@@ -18,7 +18,7 @@
   }
 
   video {
-    width: 30%;
+    width: 75%;
     border-radius: 5px;
     border: 1px solid black;
   }
@@ -87,7 +87,7 @@
   }
 
   #options {
-    display: table;
+    display: none;
     margin: 50px auto 0px;
   }
 
@@ -100,8 +100,9 @@
 </head>
 <body>
   <h1>
-    Screen recording using RecordRTC
+    Antmicro Screen recording using RecordRTC
   </h1>
+
 
   <div id="options">
     <span class="option">webm video</span>
@@ -120,8 +121,8 @@
   </div>
   <p id="message" />
 
-  <script src="https://www.WebRTC-Experiment.com/RecordRTC.js"></script>
-  <script src='https://unpkg.com/@ffmpeg/ffmpeg@0.9.5/dist/ffmpeg.min.js'></script>
+  <script src="RecordRTC.js"></script>
+  <script src='ffmpeg.min.js'></script>
   <script>
   const video = document.querySelector('video');
   const message = document.getElementById('message');
